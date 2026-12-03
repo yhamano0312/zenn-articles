@@ -38,6 +38,8 @@ AWS のリソースは Terraform などの IaC で構成管理し、コードは
 
 https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secure?apiVersion=2026-03-10
 
+ちなみに同じページには、チームでクレデンシャルを共有する必要がある場合は安全な共有システムに保管すること、その例として 1Password が挙げられています。
+
 そのため、IaC で管理できるのは「シークレットの入れ物（`aws_secretsmanager_secret`）」までで、「値（シークレットバージョン）」は IaC の外で登録する、という運用になりがちです。
 
 ### 現状の運用と課題
@@ -412,13 +414,23 @@ sequenceDiagram
 
 同じような課題は 1Password のコミュニティでも挙がっていました。
 
-https://www.1password.community/discussions/developers/environments-feedback/164536
+https://www.1password.community/developers-69/environments-feedback-23444
 
-Environments へのフィードバックを集めるスレッドで、あるユーザーが AWS 連携について **「シークレットが既に存在するとエラーになる」** ことを優先度の高い問題として挙げています。そのユーザーは Pulumi でインフラを管理しており、Pulumi 側でシークレットを作成できず回避策を取らざるを得なかったこと、また 1Password 用のロールをワイルドカードのポリシーではなく厳密に絞りたい場合にも関係してくる問題であることに触れています。
+2025 年 11 月に投稿された Environments のフィードバックで、投稿者は **AWS Secrets Manager で 200 以上のシークレットを管理していて、その移行先として Environments を試した** という、まさに今回と同じ状況です。その中で、優先度 P1 の課題として次のことが挙げられています。
 
-IaC でシークレットの入れ物まで管理したい、権限は最小限にしたい、という需要はよくあるものだと思うので、既存シークレットを引き継ぐ（あるいは入れ物だけ IaC で作って値だけ同期する）ような動作がサポートされるとうれしいですね。
+- AWS 連携は、**シークレットが既に存在するとエラーになる**
+- インフラを Pulumi で管理しているが、Pulumi でシークレットを「作成」できず、回避策を取らざるを得なかった
+- これは、1Password 用の AWS ロールにドキュメントのようなワイルドカードのポリシーではなく、**管理対象のシークレットだけに絞った厳密な権限を与えたい場合にも重要になる**
 
-<!-- TODO: スレッドの 1Password スタッフの回答や、その後の進展があれば追記 -->
+あわせて、Environment の「設定部分だけ」（変数の値ではなく）を Pulumi で管理できるプロバイダーがほしい、という要望も書かれていました。執筆時点で、このスレッドには返信が付いていません。
+
+また、AWS 連携のリリース告知スレッドにも、関連する要望が寄せられています。
+
+https://www.1password.community/announcements-52/new-1password-environments-and-secrets-syncing-integration-with-aws-secrets-manager-22213
+
+こちらには「100 以上（将来的には 1000 程度）の Environment を作りたいが、Environment ごとに AWS の同期先を設定するのが大変なので、同期先をグローバルに 1 回だけ定義して使い回したい」という声がありました。連携は Environment ごとに設定する仕組みなので、シークレットを細かく分けたい場合はこの設定コストも考慮が必要そうです。
+
+IaC でシークレットの入れ物まで管理したい、権限は最小限にしたい、という需要はよくあるものだと思います。既存シークレットを引き継ぐ（あるいは入れ物だけ IaC で作って値だけ同期する）ような動作がサポートされるとうれしいですね。
 
 ## その他の制約
 
@@ -452,4 +464,5 @@ IaC でシークレットの入れ物まで管理したい、権限は最小限�
 - [Sync secrets from 1Password to AWS Secrets Manager (beta) - 1Password Developer](https://www.1password.dev/environments/aws-secrets-manager)
 - [1Password Environments - 1Password Developer](https://www.1password.dev/environments)
 - [Keeping your API credentials secure - GitHub Docs](https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secure?apiVersion=2026-03-10)
-- [Environments: Feedback - 1Password Community](https://www.1password.community/discussions/developers/environments-feedback/164536)
+- [Environments: Feedback - 1Password Community](https://www.1password.community/developers-69/environments-feedback-23444)
+- [NEW! 1Password environments and Secrets syncing integration with AWS Secrets Manager - 1Password Community](https://www.1password.community/announcements-52/new-1password-environments-and-secrets-syncing-integration-with-aws-secrets-manager-22213)
