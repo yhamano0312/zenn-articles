@@ -11,7 +11,7 @@ published: false
 ## はじめに
 サロンスタッフ予約サービス minimo のソフトウェアエンジニアをしている yhamano0312 です。
 
-AWS 上のワークロードから API キーや外部サービスのトークンなど **長期間有効なクレデンシャル** を使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するかは意外と悩ましい問題です。
+AWS 上のワークロードから API キーや外部サービスのトークンなど **長期間有効なクレデンシャル** を使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するかは別途考慮する必要があります。
 
 本記事では、1Password の **1Password Environments** に登録したシークレットを AWS Secrets Manager に同期する機能（執筆時点でベータ）を試してみたので、その仕組みと設定手順、使ってみて分かった注意点をまとめます。
 
@@ -23,7 +23,7 @@ https://www.1password.dev/environments/aws-secrets-manager
 
 ## 背景：クレデンシャルの「値」をどこで管理するか
 
-### ロングタームなクレデンシャルは Secrets Manager が有力
+### ロングタームなクレデンシャルを AWS 上のワークロードから利用するには Secrets Manager が有力
 
 AWS 上のワークロード（ECS、Lambda、EC2 など）からクレデンシャルを使う場合、AWS Secrets Manager に保存しておけば次のような利点があります。
 
