@@ -1,5 +1,5 @@
 ---
-title: "1Password Environments から AWS Secrets Manager にシークレットを同期してみた"
+title: "1Password Environments の AWS Secrets Manager 同期を導入検討してみた"
 emoji: "🔐"
 type: "tech"
 topics: ["1password", "aws", "secretsmanager", "security", "iac"]
@@ -9,11 +9,12 @@ published: false
 本記事は MIXI DEVELOPERS Advent Calendar 2026 の 21 日目の記事です。
 
 ## はじめに
+
 サロンスタッフ予約サービス minimo のソフトウェアエンジニアをしている [yhamano0312](https://x.com/yhamano0312) です。
 
-AWS 上のワークロードから API キーや外部サービスのトークンなど **長期間有効なクレデンシャル** を使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するかは別途考慮する必要があります。
+AWS 上のワークロードから API キーや外部サービスのトークンなど 長期間有効なクレデンシャルを使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するかは別途考慮する必要があります。
 
-本記事では、1Password の **1Password Environments** に登録したシークレットを AWS Secrets Manager に同期する機能（執筆時点でベータ）について、minimo への導入を検討した内容をまとめます。結論から言うと今回は導入を見送ったのですが、機能の仕組みとあわせて、見送った理由を紹介していきます。
+本記事では、1Password の 1Password Environments に登録したシークレットを AWS Secrets Manager に同期する機能（執筆時点でベータ）について、minimo への導入を検討した内容をまとめます。結論から言うと **今回は導入を見送った** のですが、機能の仕組みとあわせて、見送った理由を紹介していきます。
 
 https://www.1password.dev/environments/aws-secrets-manager
 
@@ -21,9 +22,9 @@ https://www.1password.dev/environments/aws-secrets-manager
 本記事の内容は 2026 年 12 月時点のものです。この機能はベータ版のため、画面や仕様が変わる可能性があります。最新情報は公式ドキュメントを確認してください。
 :::
 
-## 背景：クレデンシャルの「値」をどこで管理するか
+## クレデンシャルの値をどこで管理するか
 
-### ロングタームなクレデンシャルを AWS 上のワークロードから利用するには Secrets Manager が有力
+### 長期間有効なクレデンシャルは Secrets Manager が有力
 
 AWS 上のワークロード（ECS、Lambda、EC2 など）からクレデンシャルを使う場合、AWS Secrets Manager に保存しておけば次のような利点があります。
 
@@ -31,11 +32,11 @@ AWS 上のワークロード（ECS、Lambda、EC2 など）からクレデンシ
 - KMS で暗号化され、CloudTrail で取得履歴を追える
 - ECS のタスク定義から環境変数として注入するなど、AWS のサービスから標準的な方法で読み込める
 
-AWS 間の認証であれば IAM ロールで一時クレデンシャルを使うのが基本ですが、外部 SaaS の API キーのように **どうしても長期間有効な値を持たざるを得ないもの** は、Secrets Manager に置くことが定石だと思います。
+AWS 間の認証であれば IAM ロールで一時クレデンシャルを使うのが基本ですが、外部 SaaS の API キーのように どうしても長期間有効な値を持たざるを得ないものは、Secrets Manager に置くことが定石だと思います。
 
 ### IaC で管理したいが、値そのものを git 管理させることはアンチパターン
 
-AWS のリソースは Terraform などの IaC で構成管理し、コードは git で管理するのが定石です。しかし、クレデンシャルのような機微な情報は **たとえ private リポジトリであっても生のまま git 管理してはいけません**。GitHub のドキュメントにも次のように明記されています。
+AWS のリソースは Terraform などの IaC（Infrastructure as Code）で構成管理し、コードは git で管理するのが定石です。しかし、クレデンシャルのような機微な情報は たとえ private リポジトリであっても生のまま git 管理してはいけません。GitHub のドキュメントにも次のように明記されています。
 
 > Don't push unencrypted authentication credentials like tokens or keys to any repository, even if the repository is private.
 
@@ -45,7 +46,7 @@ https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secu
 
 ### 現状の運用と課題
 
-minimo でも、Secrets Manager の値は **CLI やマネジメントコンソールから手動で登録する** 運用にしています。この運用でも特段問題無いのですが、次のような点が気になっていました。
+minimo でも、Secrets Manager の値は CLI やマネジメントコンソールから手動で登録する運用にしています。この運用でも特に問題はないのですが、次のような点が気になっていました。
 
 - 値を登録・更新するには、作業者に AWS の権限を付与する必要がある
 - 元の値（発行した API キーなど）をどこに保管しておくか、どう受け渡すかが人に依存しがち
@@ -53,21 +54,19 @@ minimo でも、Secrets Manager の値は **CLI やマネジメントコンソ�
 
 もうちょっと良い方法はないかな〜と調べていたところ、1Password Environments から AWS Secrets Manager にシークレットを同期する仕組みを見つけたので、導入を検討してみることにしました。
 
-なお弊社では全社員に 1Password のアカウントが発行されており、個人や各組織内で活用されています。
+なお弊社では全社員に 1Password のアカウントが発行されており、個人や各組織内で使われています。
 
 ## 1Password Environments とは
 
-1Password Environments は、**プロジェクトや環境ごとにシークレットを環境変数として管理する** 1Password の機能です。通常の 1Password のアイテムとは分けて管理され、1 つの Environment にキーと値のペアを複数登録できます。
+1Password Environments は、プロジェクトや環境ごとにシークレットを環境変数として管理する 1Password の機能です。通常の 1Password のアイテムとは分けて管理され、1 つの Environment にキーと値のペアを複数登録できます。
 
 https://www.1password.dev/environments
 
 ### チームで共有して運用する前提の機能
 
-Environments は個人で使うだけでなく、**組織内の複数メンバーと共有して運用する** ことが可能です。Environment ごとにアクセスできるメンバーやグループを設定でき、権限も管理できます。
+Environments は個人で使うだけでなく、組織内の複数メンバーと共有して運用できます。Environment ごとにアクセスできるメンバーやグループを設定でき、権限も管理できます。
 
 ## AWS Secrets Manager 同期の仕組み
-
-全体像は次のとおりです。
 
 ```mermaid
 sequenceDiagram
@@ -89,11 +88,11 @@ sequenceDiagram
   wl->>sm: シークレットを取得
 ```
 
-Environment を保存すると、1Password 側の同期サービスが SAML で IAM ロールを引き受けて Secrets Manager に値を書き込みます。そのため メンバーも 1Password Environments を操作する権限さえあれば、AWS 側の権限は不要です。ワークロードは通常どおり Secrets Manager から値を取得します。
+Environment を保存すると、1Password 側の同期サービスが SAML（SSO などで使われる認証連携の仕組み）で IAM ロールを引き受けて Secrets Manager に値を書き込みます。そのため、メンバーは 1Password Environments を操作する権限さえあれば、AWS 側の権限は不要です。ワークロードは通常どおり Secrets Manager から値を取得します。
 
 ## 設定の概要
 
-詳細な手順は公式ドキュメントにまとまっているので、参照ください。
+詳細な手順は公式ドキュメントにまとまっているので、そちらを参照してください。
 
 https://www.1password.dev/environments/aws-secrets-manager
 
@@ -107,25 +106,20 @@ https://www.1password.dev/environments/aws-secrets-manager
 
 ### 既存シークレットとの衝突
 
-新しくシークレットを同期する分には問題ありませんが、**既に Secrets Manager に登録されており、ワークロードからも読み込まれているシークレット** をこの仕組みに載せ替えようとすると、移行対応が必要です。
+新しくシークレットを同期する分には問題ありませんが、既に Secrets Manager に登録されており、ワークロードからも読み込まれているシークレットをこの仕組みに載せ替えようとすると、移行対応が必要です。
 
 #### 何が起きるのか
 
-1password Environments 経由での AWS Secrets Manager 同期機能には次の 2 つの特徴があります。
+この同期は 1Password から AWS への片方向のみで、Secrets Manager に既にある値を 1Password に取り込む機能はありません。そのうえで、**同期先と同じ名前のシークレットが既に存在するとエラーになります**。既存のシークレットを引き継いで上書きする動作はしません。
 
-1. **同期は 1Password → AWS の片方向のみ**
-   - Secrets Manager に既にある値を 1Password に取り込む機能はありません
-2. **同期先と同じ名前のシークレットが既に存在するとエラーになる**
-   - 既存のシークレットを「引き継いで」上書きする動作はしません
-
-公式ドキュメントのトラブルシューティングにも、同名のシークレットが既に存在する場合は **別のシークレット名を設定するか、AWS 側の既存シークレットを削除する** よう記載されています。
+公式ドキュメントのトラブルシューティングにも、同名のシークレットが既に存在する場合は別のシークレット名を設定するか、AWS 側の既存シークレットを削除するよう記載されています。
 
 ![同名のシークレットが既に存在する場合のエラー](/images/1password-environments-aws-secrets-manager/05-name-conflict-error.png)
 
 つまり、既存のシークレットを 1Password Environments 管理に移すには、次のどちらかを選ぶしかありません。
 
-- **A. 別名で同期する**
-- **B. AWS 側の既存シークレットを削除してから同期する**
+- A. 別名で同期する
+- B. AWS 側の既存シークレットを削除してから同期する
 
 B は、削除してから同期が完了するまでの間、ワークロードがシークレットを読めなくなります。本番で動いているワークロードがあるなら、現実的には A を選ぶことになります。
 
@@ -148,14 +142,9 @@ sequenceDiagram
   Dev->>SM: 4. 既存シークレット（old-name）を削除
 ```
 
-1. 既存シークレットの値を確認し、1Password の Environment に登録する
-2. 既存とは **別のシークレット名** で同期する
-3. ワークロードの参照先を新しいシークレットに変更してデプロイする
-4. ワークロードが新しいシークレットを参照していることを確認してから、既存のシークレットを削除する
-
 手順としてはシンプルですが、別名で登録し直したうえで、ワークロード側の参照先を切り替える作業が地味に大変です。
 
-同名のシークレットが既に存在する場合でもエラーにせず、既存のシークレットを同期先として取り込む import のような機能があれば、シークレット名が変わらないためワークロード側の切り替えも不要になります。ぜひ対応してほしいです。
+同名のシークレットが既に存在する場合でもエラーにせず、既存のシークレットを同期先として取り込む import のような機能があれば、シークレット名が変わらないためワークロード側の切り替えも不要になります。今後の対応に期待したいです。
 
 ### Environment ごとに同期先の設定が必要
 
@@ -163,13 +152,9 @@ AWS との連携は Environment ごとに設定する仕組みなので、Enviro
 
 minimo でも一定規模のシークレットを Secrets Manager に登録しており、それら全てを Environments で管理しようとすると、連携の設定だけでもかなり煩雑になってしまいます。同期先の定義を複数の Environment で共通化できるよう、ぜひ対応してほしいです。
 
-## まとめ
+## おわりに
 
-1Password Environments から AWS Secrets Manager にシークレットを同期する機能について、minimo への導入を検討した内容を紹介しました。
-
-この機能を使うと、シークレットの値を 1Password で管理し、Environment を操作する権限さえあれば AWS 側の権限なしで Secrets Manager の値を更新できます。手動登録の運用で気になっていた点を解消できる、魅力的な仕組みだと感じました。
-
-一方で、既存のシークレットと同名だとエラーになるため移行時にワークロード側の切り替えが必要になること、連携設定を Environment ごとに行う必要があることから、既に一定規模のシークレットを運用している minimo では、今回は導入を見送ることにしました。
+1Password Environments の AWS Secrets Manager 同期は、手動登録の運用で気になっていた点を解消できる魅力的な仕組みだと感じました。ただ、既存シークレットとの衝突や Environment ごとの連携設定を考えると、既に一定規模のシークレットを運用している minimo では移行コストが大きく、今回は導入を見送ることにしました。
 
 既存シークレットの import や連携設定の共通化といった機能が提供されたら、改めて導入を検討してみようと思います。
 
@@ -177,4 +162,4 @@ minimo でも一定規模のシークレットを Secrets Manager に登録し�
 
 - [Sync secrets from 1Password to AWS Secrets Manager (beta) - 1Password Developer](https://www.1password.dev/environments/aws-secrets-manager)
 - [1Password Environments - 1Password Developer](https://www.1password.dev/environments)
-- [Keeping your API credentials secure - GitHub Docs](https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secure?apiVersion=2026-03-10)
+- [Keeping your API credentials secure - GitHub Docs](https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secure)
