@@ -6,9 +6,12 @@ topics: ["1password", "aws", "secretsmanager", "security", "iac"]
 published: false
 ---
 
-## はじめに
+本記事は MIXI DEVELOPERS Advent Calendar 2026 の 21 日目の記事です。
 
-AWS 上のワークロードから API キーや外部サービスのトークンなど **長期間有効なクレデンシャル** を使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するか、つまり **「シークレットの値そのものをどこで管理するか」** は意外と悩ましい問題です。
+## はじめに
+サロンスタッフ予約サービス minimo のソフトウェアエンジニアをしている yhamano0312 です。
+
+AWS 上のワークロードから API キーや外部サービスのトークンなど **長期間有効なクレデンシャル** を使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するかは意外と悩ましい問題です。
 
 本記事では、1Password の **1Password Environments** に登録したシークレットを AWS Secrets Manager に同期する機能（執筆時点でベータ）を試してみたので、その仕組みと設定手順、使ってみて分かった注意点をまとめます。
 
