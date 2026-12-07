@@ -9,7 +9,7 @@ published: false
 本記事は MIXI DEVELOPERS Advent Calendar 2026 の 21 日目の記事です。
 
 ## はじめに
-サロンスタッフ予約サービス minimo のソフトウェアエンジニアをしている yhamano0312 です。
+サロンスタッフ予約サービス minimo のソフトウェアエンジニアをしている [yhamano0312](https://x.com/yhamano0312) です。
 
 AWS 上のワークロードから API キーや外部サービスのトークンなど **長期間有効なクレデンシャル** を使いたいとき、保管先として AWS Secrets Manager はかなり有力な選択肢です。一方で、Secrets Manager にどうやって値を登録・更新するかは別途考慮する必要があります。
 
