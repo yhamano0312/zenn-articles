@@ -7,7 +7,7 @@ published: true
 published_at: "2026-12-21"
 ---
 
-本記事は MIXI DEVELOPERS Advent Calendar 2026 の 21 日目の記事です。
+本記事は [MIXI DEVELOPERS Advent Calendar 2026](https://qiita.com/advent-calendar/2026/mixi) の 21 日目の記事です。
 
 ## はじめに
 
