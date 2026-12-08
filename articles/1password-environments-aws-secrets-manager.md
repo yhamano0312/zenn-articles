@@ -3,7 +3,8 @@ title: "1Password Environments の AWS Secrets Manager 同期を導入検討し�
 emoji: "🔐"
 type: "tech"
 topics: ["1password", "aws", "secretsmanager", "security", "iac"]
-published: false
+published: true
+published_at: "2026-12-21"
 ---
 
 本記事は MIXI DEVELOPERS Advent Calendar 2026 の 21 日目の記事です。
