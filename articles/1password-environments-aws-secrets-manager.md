@@ -10,6 +10,21 @@ publication_name: "mixi"
 
 本記事は [MIXI DEVELOPERS Advent Calendar 2026](https://qiita.com/advent-calendar/2026/mixi) の 21 日目の記事です。
 
+:::message alert
+**本記事で紹介する AWS Secrets Manager 連携は廃止（retire）が決まりました。**
+
+1Password からの案内によると、スケジュールは次のとおりです。
+
+- **2026 年 12 月 15 日**：新規接続のセットアップが終了。既存の接続は読み取り専用になり、同期は継続
+- **2027 年 1 月 13 日**：AWS Secrets Manager への同期が停止
+
+同期停止後も AWS Secrets Manager には最後に同期された値が残りますが、1Password 側で値を編集・ローテーションしても反映されなくなります。
+
+1Password は代替として AWS IAM integration を案内しています。AWS と 1Password を OIDC で連携させ、AWS 上のワークロードから 1Password に保管されているシークレットを直接取得する方式です。
+
+せっかく書いたので、供養としてこのまま公開します。
+:::
+
 ## はじめに
 
 サロンスタッフ予約サービス minimo のソフトウェアエンジニアをしている [yhamano0312](https://x.com/yhamano0312) です。
