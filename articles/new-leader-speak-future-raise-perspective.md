@@ -1,14 +1,14 @@
 ---
-title: "なりたてリーダーが学んだ「未来を語る」と「視座を上げる」"
+title: "なりたてリーダーが学んだこと"
 emoji: "🧭"
 type: "idea"
 topics: ["leadership", "management", "team", "career", "scrum"]
 published: true
-published_at: "2026-12-22"
+published_at: "2026-12-23"
 publication_name: "mixi"
 ---
 
-本記事は [MIXI DEVELOPERS Advent Calendar 2026](https://qiita.com/advent-calendar/2026/mixi) の22日目の記事です。
+本記事は [MIXI DEVELOPERS Advent Calendar 2026](https://qiita.com/advent-calendar/2026/mixi) の1日目の記事です。
 サロンスタッフ予約サービス [minimo](https://minimodel.jp/) のソフトウェアエンジニアをしている [yhamano0312](https://twitter.com/yhamano0312) です。
 
 2026年10月から minimo のとあるエンジニアチームのリーダーを務めています。今までのキャリアでリーダーロールを担ったことはなく、今回初めてリーダーとなりました。今もまだ苦労しながらやっていますが、その中で学んだことから特に印象に残ったものをピックアップして紹介します。同じようにリーダーになったばかりの人の参考になれば幸いです。
